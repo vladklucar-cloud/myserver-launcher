@@ -109,7 +109,31 @@ input[type=range]::-webkit-slider-thumb:hover{ box-shadow:0 0 8px var(--green); 
 .nc h4{ font-size:13px;font-weight:700;margin-bottom:3px;line-height:1.4; }
 .nc p{ font-size:12px;color:var(--muted);line-height:1.5; }
 
-/* ── MODAL ── */
+/* ── ONLINE PLAYERS ── */
+.players-card{ background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;margin-bottom:20px; }
+.players-header{ display:flex;align-items:center;justify-content:space-between;margin-bottom:12px; }
+.players-title{ font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;letter-spacing:.5px;display:flex;align-items:center;gap:8px; }
+.online-count{ background:var(--glow);color:var(--green);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700; }
+.players-list{ display:flex;flex-wrap:wrap;gap:7px; }
+.player-chip{ background:var(--s3);border:1px solid var(--border);border-radius:6px;padding:5px 10px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;transition:border-color .15s; }
+.player-chip:hover{ border-color:var(--green2); }
+.player-chip img{ width:18px;height:18px;border-radius:3px;image-rendering:pixelated; }
+.player-time{ font-size:10px;color:var(--muted);margin-top:1px; }
+.players-empty{ font-size:12px;color:var(--muted);padding:8px 0; }
+.players-offline{ font-size:12px;color:var(--red);display:flex;align-items:center;gap:6px; }
+
+/* ── AUTHORS ── */
+.authors-grid{ display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px; }
+.author-card{ background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px; transition:border-color .18s; }
+.author-card:hover{ border-color:var(--green2); }
+.author-avatar{ width:56px;height:56px;border-radius:10px;image-rendering:pixelated;background:var(--s3);border:2px solid var(--border); }
+.author-name{ font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;letter-spacing:.5px; }
+.author-role{ font-size:11px;color:var(--green);font-weight:700;letter-spacing:.8px;text-transform:uppercase; }
+.author-desc{ font-size:11px;color:var(--muted);line-height:1.5; }
+.author-links{ display:flex;gap:6px;margin-top:4px; }
+.author-link{ background:var(--s3);border:1px solid var(--border);border-radius:5px;padding:4px 10px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s;text-decoration:none; }
+.author-link:hover{ border-color:var(--green);color:var(--green); }
+
 #modal{ display:none;position:fixed;inset:0; background:rgba(0,0,0,.7);z-index:99; align-items:center;justify-content:center; }
 #modal.show{ display:flex; }
 .modal-box{ background:var(--s1);border:1px solid var(--border); border-radius:12px;padding:26px;width:310px; }
@@ -194,6 +218,28 @@ input[type=range]::-webkit-slider-thumb:hover{ box-shadow:0 0 8px var(--green); 
         <div class="nc"><div class="ntag">Завантаження</div><h4>Оновлення новин...</h4><p>Зачекайте, завантажуємо актуальні новини.</p></div>
         <div class="nc"><div class="ntag">Сервер</div><h4 id="news-ip">IP: ...</h4><p>Версія: 1.21.1 NeoForge. Онлайн 24/7.</p></div>
       </div>
+
+      <!-- ОНЛАЙН ГРАВЦІ -->
+      <div class="players-card" style="margin-top:16px;">
+        <div class="players-header">
+          <div class="players-title">
+            🟢 Зараз на сервері
+            <span class="online-count" id="online-count">0/0</span>
+          </div>
+          <button class="btn btn-outline" style="padding:4px 10px;font-size:11px;" onclick="refreshPlayers()">↻ Оновити</button>
+        </div>
+        <div class="players-list" id="players-list">
+          <div class="players-empty">Завантаження...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AUTHORS -->
+    <div class="page" id="page-authors">
+      <div class="stitle">👥 Автори <small>Люди які зробили цей проект</small></div>
+      <div class="authors-grid" id="authors-grid">
+        <!-- заповнюється з JS -->
+      </div>
     </div>
 
     <!-- CONSOLE -->
@@ -221,17 +267,28 @@ input[type=range]::-webkit-slider-thumb:hover{ box-shadow:0 0 8px var(--green); 
       <div class="sg">
         <div class="sg-title">Пам'ять</div>
         <div class="sr">
-          <div><label>Мінімум RAM</label><small>Мінімальна виділена пам'ять</small></div>
-          <div class="sl-wrap">
-            <input type="range" id="s-rmin" min="1" max="4" value="1" step="1" oninput="document.getElementById('v-rmin').textContent=this.value+'G'">
-            <span class="sl-val" id="v-rmin">1G</span>
+          <div><label>Авто RAM</label><small id="auto-ram-hint">Визначає оптимальний обсяг автоматично</small></div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="auto-ram-val" style="font-size:11px;color:var(--green);font-weight:700;"></span>
+            <div id="toggle-auto-ram" onclick="toggleAutoRam()" style="width:40px;height:22px;border-radius:11px;background:var(--s3);border:1px solid var(--border);cursor:pointer;position:relative;transition:background .2s;">
+              <div id="toggle-thumb" style="width:16px;height:16px;border-radius:50%;background:var(--muted);position:absolute;top:2px;left:2px;transition:all .2s;"></div>
+            </div>
           </div>
         </div>
-        <div class="sr">
-          <div><label>Максимум RAM</label><small id="ram-hint">Рекомендовано 2-4G</small></div>
-          <div class="sl-wrap">
-            <input type="range" id="s-rmax" min="2" max="16" value="2" step="1" oninput="document.getElementById('v-rmax').textContent=this.value+'G'">
-            <span class="sl-val" id="v-rmax">2G</span>
+        <div id="manual-ram-wrap">
+          <div class="sr">
+            <div><label>Мінімум RAM</label><small>Мінімальна виділена пам'ять</small></div>
+            <div class="sl-wrap">
+              <input type="range" id="s-rmin" min="1" max="4" value="1" step="1" oninput="document.getElementById('v-rmin').textContent=this.value+'G'">
+              <span class="sl-val" id="v-rmin">1G</span>
+            </div>
+          </div>
+          <div class="sr">
+            <div><label>Максимум RAM</label><small id="ram-hint">Рекомендовано 2-4G</small></div>
+            <div class="sl-wrap">
+              <input type="range" id="s-rmax" min="2" max="16" value="2" step="1" oninput="document.getElementById('v-rmax').textContent=this.value+'G'">
+              <span class="sl-val" id="v-rmax">2G</span>
+            </div>
           </div>
         </div>
         <div id="ram-warning-bar" style="display:none;margin-top:6px;padding:8px 12px;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.25);border-radius:6px;font-size:12px;color:var(--red);line-height:1.5;"></div>
@@ -292,6 +349,14 @@ document.querySelectorAll('.nav').forEach(n => {
   document.getElementById('ram-hint').textContent =
     `Всього ${ramInfo.total}G RAM. Рекомендовано не більше ${Math.min(safeMax, Math.floor(ramInfo.total * 0.6))}G`;
 
+  // Якщо авто RAM увімкнено або перший запуск — встановлюємо оптимальне значення
+  if (SETTINGS.autoRam || SETTINGS.ramMax == null) {
+    const autoVal = calcAutoRam(ramInfo.total);
+    SETTINGS.autoRam = true;
+    SETTINGS.ramMax  = autoVal;
+    SETTINGS.ramMin  = Math.max(1, Math.floor(autoVal / 4));
+  }
+
   applySettings();
 
   // Відновлюємо нік після перезапуску
@@ -308,7 +373,92 @@ document.querySelectorAll('.nav').forEach(n => {
   if (cached) applyModpack(cached);
 
   loadNews();
+  refreshPlayers();
+  renderAuthors();
+  setInterval(refreshPlayers, 30000);
 })();
+
+// ── Онлайн гравці ─────────────────────────────────────────────
+// Зберігаємо коли гравець вперше побачений (щоб рахувати час)
+const playersSeen = {};
+
+async function refreshPlayers() {
+  const list = document.getElementById('players-list');
+  const count = document.getElementById('online-count');
+  try {
+    const [host, port] = (CFG.SERVER_IP || '').split(':');
+    const url = `https://api.mcstatus.io/v2/status/java/${host}${port ? ':' + port : ''}`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('offline');
+    const data = await r.json();
+
+    if (!data.online) throw new Error('offline');
+
+    const players = data.players?.list || [];
+    const online  = data.players?.online ?? 0;
+    const max     = data.players?.max    ?? 0;
+    count.textContent = `${online}/${max}`;
+
+    if (players.length === 0) {
+      list.innerHTML = `<div class="players-empty">Нікого немає — будь першим! 👋</div>`;
+      return;
+    }
+
+    const now = Date.now();
+    players.forEach(p => {
+      if (!playersSeen[p.name_clean]) playersSeen[p.name_clean] = now;
+    });
+
+    list.innerHTML = players.map(p => {
+      const seenMs  = now - (playersSeen[p.name_clean] || now);
+      const timeStr = seenMs > 60000 ? `${Math.floor(seenMs / 60000)} хв` : 'щойно';
+      const uuid    = p.uuid?.replace(/-/g, '') || '';
+      const avatar  = uuid ? `https://crafatar.com/avatars/${uuid}?size=18&overlay` : '';
+      return `
+        <div class="player-chip" title="${p.name_clean}">
+          ${avatar ? `<img src="${avatar}" onerror="this.style.display='none'">` : ''}
+          <div>
+            <div>${p.name_clean}</div>
+            <div class="player-time">${timeStr}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+  } catch {
+    count.textContent = 'офлайн';
+    list.innerHTML = `<div class="players-offline"><span style="width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block;"></span> Сервер недоступний</div>`;
+  }
+}
+
+// ── Автори ────────────────────────────────────────────────────
+const AUTHORS = [
+  {
+    name:   'Влад',
+    role:   'Розробник',
+    desc:   'Розробка лаунчера, налаштування сервера та модпаку.',
+    mc:     'vladklucar',
+    links:  [{ label: 'GitHub', url: 'https://github.com/vladklucar-cloud' }],
+  },
+  // Додай інших авторів тут за тим самим шаблоном:
+  // { name: 'Нік', role: 'Роль', desc: 'Опис', mc: 'minecraft_nick', links: [] },
+];
+
+function renderAuthors() {
+  const grid = document.getElementById('authors-grid');
+  grid.innerHTML = AUTHORS.map(a => `
+    <div class="author-card">
+      <img class="author-avatar"
+        src="https://crafatar.com/avatars/${a.mc}?size=56&overlay"
+        onerror="this.src='https://minotar.net/helm/Steve/56'">
+      <div class="author-name">${a.name}</div>
+      <div class="author-role">${a.role}</div>
+      <div class="author-desc">${a.desc}</div>
+      ${a.links.length ? `<div class="author-links">${a.links.map(l =>
+        `<a class="author-link" onclick="require('electron').shell.openExternal('${l.url}')">${l.label}</a>`
+      ).join('')}</div>` : ''}
+    </div>
+  `).join('');
+}
 
 // ── Новини онлайн (через main process) ───────────────────────
 async function loadNews() {
@@ -518,6 +668,46 @@ function copyLog(event) {
   setTimeout(() => btn.textContent = originalText, 1500);
 }
 
+function setAutoRamUI(enabled, autoVal) {
+  const toggle = document.getElementById('toggle-auto-ram');
+  const thumb  = document.getElementById('toggle-thumb');
+  const wrap   = document.getElementById('manual-ram-wrap');
+  const val    = document.getElementById('auto-ram-val');
+
+  if (enabled) {
+    toggle.style.background = 'var(--green)';
+    thumb.style.left = '20px';
+    thumb.style.background = '#080c0a';
+    wrap.style.display = 'none';
+    if (autoVal) val.textContent = `${autoVal}G`;
+  } else {
+    toggle.style.background = 'var(--s3)';
+    thumb.style.left = '2px';
+    thumb.style.background = 'var(--muted)';
+    wrap.style.display = 'block';
+    val.textContent = '';
+  }
+}
+
+function toggleAutoRam() {
+  SETTINGS.autoRam = !SETTINGS.autoRam;
+  if (SETTINGS.autoRam) {
+    // Розраховуємо авто значення одразу
+    const total = parseInt(document.getElementById('s-rmax').max) + 2; // повертаємо totalRam
+    const autoVal = calcAutoRam(total);
+    SETTINGS.ramMax = autoVal;
+    SETTINGS.ramMin = Math.max(1, Math.floor(autoVal / 4));
+    setAutoRamUI(true, autoVal);
+  } else {
+    setAutoRamUI(false);
+  }
+}
+
+function calcAutoRam(totalGB) {
+  // Оптимальна RAM: 50% від загальної, але не менше 2G і не більше 8G
+  return Math.min(8, Math.max(2, Math.floor(totalGB * 0.5)));
+}
+
 function applySettings() {
   document.getElementById('s-rmin').value = SETTINGS.ramMin || 1;
   document.getElementById('v-rmin').textContent = (SETTINGS.ramMin || 1) + 'G';
@@ -525,18 +715,22 @@ function applySettings() {
   document.getElementById('v-rmax').textContent = (SETTINGS.ramMax || 4) + 'G';
   if (SETTINGS.javaPath) document.getElementById('s-java').value = SETTINGS.javaPath;
   if (SETTINGS.installPath) document.getElementById('s-install-path').value = SETTINGS.installPath;
+  setAutoRamUI(!!SETTINGS.autoRam, SETTINGS.ramMax);
 }
 
 async function saveSettings() {
+  const autoRam = !!SETTINGS.autoRam;
   SETTINGS = {
-    ramMin: parseInt(document.getElementById('s-rmin').value),
-    ramMax: parseInt(document.getElementById('s-rmax').value),
-    javaPath: document.getElementById('s-java').value || null,
-    installPath: document.getElementById('s-install-path').value || null
+    ...SETTINGS,
+    autoRam,
+    ramMin: autoRam ? SETTINGS.ramMin : parseInt(document.getElementById('s-rmin').value),
+    ramMax: autoRam ? SETTINGS.ramMax : parseInt(document.getElementById('s-rmax').value),
+    javaPath:    document.getElementById('s-java').value || null,
+    installPath: document.getElementById('s-install-path').value || null,
   };
   await ipc.invoke('save-settings', SETTINGS);
-  forceSync(); 
-  
+  forceSync();
+
   const btn = event.target;
   btn.textContent = '✅ Збережено!';
   setTimeout(() => btn.textContent = '💾 Зберегти', 1500);
