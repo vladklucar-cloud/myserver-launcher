@@ -1,6 +1,6 @@
 {
   "name": "myserver-launcher",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "MyServer Minecraft Launcher with auto-update",
   "main": "main.js",
   "scripts": {

@@ -768,19 +768,18 @@ ipcMain.handle('launch-game', async (event, { auth, modpack, settings }) => {
     gameRunning = true;
     log(`🚀 Генерація аргументів...`);
 
-    // ── Безпечне визначення RAM ───────────────────────────────
-    const os = require('os');
-    const totalRamGB  = Math.floor(os.totalmem() / 1024 / 1024 / 1024);
-    const freeRamGB   = Math.floor(os.freemem()  / 1024 / 1024 / 1024);
-    const requestedGB = s.ramMax || 2;
+    // ── Ручне визначення RAM (Тільки те, що вибрав гравець) ──
+    // Беремо значення з налаштувань. Якщо там пусто, ставимо 4 ГБ за замовчуванням
+    const requestedGB = s.ramMax || 4; 
+    
+    // Мінімалка теж з налаштувань (або 2 ГБ)
+    const minGB = s.ramMin || 2;
 
-    // Максимум: не більше 75% вільної RAM і не більше (totalRam - 2GB)
-    const safeMaxGB = Math.max(1, Math.min(requestedGB, Math.floor(freeRamGB * 0.75), totalRamGB - 2));
-    if (safeMaxGB < requestedGB) {
-      log(`⚠ Запитано ${requestedGB}G RAM, але доступно лише ~${freeRamGB}G вільних. Виділяємо ${safeMaxGB}G.`);
-      event.sender.send('ram-warning', { requested: requestedGB, safe: safeMaxGB, total: totalRamGB, free: freeRamGB });
-    }
-    const safeMinGB = Math.min(s.ramMin || 1, safeMaxGB);
+    // Ніяких перевірок на вільну пам'ять — просто беремо вибір гравця
+    const safeMaxGB = requestedGB;
+    const safeMinGB = Math.min(minGB, safeMaxGB);
+
+    log(`[RAM] Виділено: ${safeMaxGB}G (Мінімум: ${safeMinGB}G) за вибором користувача.`);
 
     const launchOptions = {
       gamePath:    rootDir,
