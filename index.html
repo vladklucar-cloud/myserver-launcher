@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>MyServer Launcher</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Nunito:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #080c0a; --s1: #0e1410; --s2: #141d18; --s3: #1b2820;
+  --border:    #243028; --green: #3ddc84; --green2: #2cb56a;
+  --glow:      rgba(61,220,132,.12); --glow2: rgba(61,220,132,.06);
+  --text:      #ddeee6; --muted: #5a7a68; --red: #ff6b6b; --yellow: #ffd166;
+  --r:         10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{ font-family:'Nunito',sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; user-select:none; }
+
+/* ── TITLEBAR ── */
+#tb{ height:36px;background:var(--s1); border-bottom:1px solid var(--border); display:flex;align-items:center;justify-content:space-between; padding:0 14px;-webkit-app-region:drag; }
+.tb-name{ font-family:'Rajdhani',sans-serif; font-size:13px;font-weight:700;letter-spacing:2px; text-transform:uppercase;color:var(--green); display:flex;align-items:center;gap:8px; }
+.tb-dot{ width:8px;height:8px;border-radius:50%;background:var(--green); box-shadow:0 0 8px var(--green);animation:pulse 2s infinite; }
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.tb-btns{ display:flex;gap:6px;-webkit-app-region:no-drag; }
+.tb-btn{ width:12px;height:12px;border-radius:50%;border:none;cursor:pointer;transition:filter .2s; }
+.tb-btn:hover{ filter:brightness(1.4); }
+.tb-btn.cl{ background:#ff5f57; } .tb-btn.mn{ background:#febc2e; } .tb-btn.mx{ background:#28c840; }
+
+/* ── LAYOUT ── */
+#app{ height:calc(100vh - 36px);display:flex; }
+#side{ width:200px;background:var(--s1); border-right:1px solid var(--border); display:flex;flex-direction:column; padding:20px 0;flex-shrink:0; }
+#main{ flex:1;overflow-y:auto;padding:24px; }
+#main::-webkit-scrollbar{ width:4px; } #main::-webkit-scrollbar-thumb{ background:var(--border);border-radius:2px; }
+
+/* ── NAV ── */
+.nav{ padding:9px 18px;cursor:pointer; font-size:13px;font-weight:600;color:var(--muted); display:flex;align-items:center;gap:10px; border-left:3px solid transparent; transition:all .18s;letter-spacing:.3px; }
+.nav:hover{ background:var(--s2);color:var(--text); }
+.nav.on{ background:var(--s2);color:var(--green);border-left-color:var(--green); }
+.nav svg{ width:15px;height:15px;flex-shrink:0; }
+.side-foot{ margin-top:auto;padding:16px; }
+
+/* ── PAGES ── */
+.page{ display:none; } .page.on{ display:block;animation:fadein .25s ease; }
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ── SYNC BAR ── */
+#sync-bar{ background:linear-gradient(135deg,var(--s2),var(--s1)); border:1px solid var(--border);border-radius:var(--r); padding:16px 20px;margin-bottom:20px; display:flex;align-items:center;gap:16px; position:relative;overflow:hidden; }
+#sync-bar::before{ content:'';position:absolute;inset:0; background:radial-gradient(ellipse at 100% 50%,var(--glow2) 0%,transparent 60%); pointer-events:none; }
+.sync-icon{ font-size:22px;flex-shrink:0; } .sync-info{ flex:1; }
+.sync-label{ font-size:13px;font-weight:600;margin-bottom:6px; }
+.sync-track{ height:5px;background:var(--s3);border-radius:99px;overflow:hidden; }
+.sync-fill{ height:100%;border-radius:99px; background:linear-gradient(90deg,var(--green2),var(--green)); width:0%;transition:width .35s ease; position:relative; }
+.sync-pct{ font-size:11px;font-weight:700;color:var(--green);min-width:32px;text-align:right; }
+
+/* ── PLAY CARD ── */
+#play-card{ background:var(--s2);border:1px solid var(--border); border-radius:var(--r);padding:24px;margin-bottom:20px; position:relative;overflow:hidden; }
+#play-card::after{ content:'';position:absolute;top:-40px;right:-40px; width:180px;height:180px;border-radius:50%; background:radial-gradient(circle,var(--glow) 0%,transparent 70%); pointer-events:none; }
+.pack-name{ font-family:'Rajdhani',sans-serif; font-size:24px;font-weight:700;letter-spacing:1px; margin-bottom:4px; }
+.pack-meta{ font-size:12px;color:var(--muted);margin-bottom:20px;display:flex;gap:12px; }
+.meta-chip{ background:var(--s3);border:1px solid var(--border); border-radius:4px;padding:2px 8px;font-size:11px;font-weight:600; }
+.play-row{ display:flex;gap:10px;align-items:center; }
+
+/* ── BUTTONS ── */
+.btn{ border:none;cursor:pointer;border-radius:8px; font-family:'Nunito',sans-serif; font-size:13px;font-weight:700;letter-spacing:.4px; display:inline-flex;align-items:center;gap:8px; transition:all .18s;padding:10px 20px; }
+.btn:active{ transform:scale(.96); } .btn:disabled{ opacity:.35;cursor:not-allowed; }
+.btn-green{ background:var(--green);color:#080c0a; } .btn-green:not(:disabled):hover{ background:#5af0a0;box-shadow:0 0 24px var(--glow); }
+.btn-outline{ background:transparent;border:1px solid var(--border);color:var(--text); } .btn-outline:hover{ border-color:var(--green);color:var(--green);background:var(--glow2); }
+.btn-lg{ padding:13px 32px;font-size:15px; } .btn svg{ width:15px;height:15px; }
+
+/* ── LOG ── */
+#log-box {
+  background: #040706; border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 11px; color: #3ddc84;
+  height: 300px; overflow-y: auto; line-height: 1.7;
+  user-select: text; /* 👈 ДОДАЙ ЦЕЙ РЯДОК */
+}
+#log-box::-webkit-scrollbar{ width:4px; } #log-box::-webkit-scrollbar-thumb{ background:var(--border); }
+.ll{ word-break:break-all; } .ll.err{ color:var(--red); } .ll.warn{ color:var(--yellow); } .ll.dim{ color:var(--muted); }
+
+/* ── SETTINGS ── */
+.sg{ margin-bottom:22px; }
+.sg-title{ font-size:10px;letter-spacing:1.8px;text-transform:uppercase; color:var(--muted);margin-bottom:10px;font-weight:700; }
+.sr{ display:flex;align-items:center;justify-content:space-between; padding:11px 14px;background:var(--s2);border:1px solid var(--border); border-radius:8px;margin-bottom:5px; }
+.sr label{ font-size:13px;font-weight:600; } .sr small{ color:var(--muted);font-size:11px;display:block;margin-top:2px; }
+.inp{ background:var(--s3);border:1px solid var(--border); color:var(--text);border-radius:6px;padding:7px 11px; font-family:'Nunito',sans-serif;font-size:13px;outline:none; transition:border-color .18s; }
+.inp:focus{ border-color:var(--green); }
+.sl-wrap{ display:flex;align-items:center;gap:10px; }
+.sl-val{ font-size:13px;font-weight:700;color:var(--green);min-width:30px;text-align:right; }
+input[type=range]{ -webkit-appearance:none;width:120px;height:4px; background:var(--border);border-radius:99px;cursor:pointer; }
+input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none;width:14px;height:14px; background:var(--green);border-radius:50%; transition:box-shadow .18s; }
+input[type=range]::-webkit-slider-thumb:hover{ box-shadow:0 0 8px var(--green); }
+
+/* ── PROFILE ── */
+#profile-bar{ background:var(--s2);border:1px solid var(--border); border-radius:var(--r);padding:14px 18px; display:flex;align-items:center;gap:14px;margin-bottom:20px; }
+#avatar{ width:42px;height:42px;border-radius:7px; image-rendering:pixelated;background:var(--s3); border:2px solid var(--border); }
+.pname{ font-size:15px;font-weight:700; } .ptype{ font-size:11px;color:var(--muted);margin-top:2px; }
+.badge{ display:inline-flex;align-items:center;gap:5px; padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700; }
+.badge-g{ background:var(--glow);color:var(--green); } .badge-r{ background:rgba(255,107,107,.1);color:var(--red); }
+.bdot{ width:6px;height:6px;border-radius:50%;background:currentColor; }
+
+/* ── SECTION TITLE & NEWS ── */
+.stitle{ font-family:'Rajdhani',sans-serif; font-size:18px;font-weight:700;letter-spacing:.5px; margin-bottom:16px;display:flex;align-items:center;gap:10px; }
+.stitle small{ font-family:'Nunito',sans-serif;font-size:12px;font-weight:400;color:var(--muted); }
+.news-grid{ display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+.nc{ background:var(--s2);border:1px solid var(--border); border-radius:8px;padding:14px;cursor:pointer; transition:border-color .18s; }
+.nc:hover{ border-color:var(--green2); }
+.ntag{ display:inline-block;font-size:10px;font-weight:700;letter-spacing:1px; text-transform:uppercase;padding:2px 7px;border-radius:3px; background:var(--glow);color:var(--green);margin-bottom:7px; }
+.nc h4{ font-size:13px;font-weight:700;margin-bottom:3px;line-height:1.4; }
+.nc p{ font-size:12px;color:var(--muted);line-height:1.5; }
+
+/* ── MODAL ── */
+#modal{ display:none;position:fixed;inset:0; background:rgba(0,0,0,.7);z-index:99; align-items:center;justify-content:center; }
+#modal.show{ display:flex; }
+.modal-box{ background:var(--s1);border:1px solid var(--border); border-radius:12px;padding:26px;width:310px; }
+.modal-box h3{ font-family:'Rajdhani',sans-serif;font-size:18px;margin-bottom:5px; }
+.modal-box p{ font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5; }
+</style>
+</head>
+<body>
+
+<div id="tb">
+  <div class="tb-name"><span class="tb-dot"></span><span id="launcher-title">MyServer Launcher</span></div>
+  <div class="tb-btns">
+    <button class="tb-btn mn" onclick="ipc.send('window-minimize')"></button>
+    <button class="tb-btn mx" onclick="ipc.send('window-maximize')"></button>
+    <button class="tb-btn cl" onclick="ipc.send('window-close')"></button>
+  </div>
+</div>
+
+<div id="app">
+  <nav id="side">
+    <div class="nav on" data-p="home">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2L2 8v10h5v-5h6v5h5V8L10 2z"/></svg> Головна
+    </div>
+    <div class="nav" data-p="console">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M6 8l3 3-3 3M11 14h3"/></svg> Консоль
+    </div>
+    <div class="nav" data-p="settings">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="3"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.22 4.22l1.42 1.42M14.36 14.36l1.42 1.42M4.22 15.78l1.42-1.42M14.36 5.64l1.42-1.42"/></svg> Налаштування
+    </div>
+    <div class="side-foot">
+      <div id="server-badge" class="badge badge-r" style="margin-bottom:8px;"><span class="bdot"></span> Оновлення...</div>
+      <div style="font-size:10px;color:var(--muted);" id="pack-ver">v—</div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <!-- HOME -->
+    <div class="page on" id="page-home">
+      <div id="profile-bar">
+        <img id="avatar" src="https://minotar.net/helm/Steve/42" onerror="this.style.display='none';document.getElementById('avatar-letter').style.display='flex'">
+        <div id="avatar-letter" style="display:none;width:42px;height:42px;border-radius:7px;background:var(--s3);border:2px solid var(--border);align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--green);flex-shrink:0;"></div>
+        <div>
+          <div class="pname" id="pname">Не авторизовано</div>
+          <div class="ptype" id="ptype">Увійди щоб грати</div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+          <button class="btn btn-green" id="btn-login" onclick="showModal()">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            Увійти
+          </button>
+        </div>
+      </div>
+
+      <div id="sync-bar">
+        <div class="sync-icon" id="sync-icon">🔄</div>
+        <div class="sync-info">
+          <div class="sync-label" id="sync-text">Запуск...</div>
+          <div class="sync-track"><div class="sync-fill" id="sync-fill"></div></div>
+        </div>
+        <div class="sync-pct" id="sync-pct">0%</div>
+      </div>
+
+      <div id="play-card">
+        <div class="pack-name" id="pack-name">MyServer Modpack</div>
+        <div class="pack-meta">
+          <span class="meta-chip" id="mc-ver">MC 1.21.1</span>
+          <span class="meta-chip" id="loader-ver">NeoForge</span>
+          <span class="meta-chip" id="mod-count">— модів</span>
+        </div>
+        <div class="play-row">
+          <button class="btn btn-green btn-lg" id="btn-play" onclick="play()" disabled>
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Грати
+          </button>
+          <button class="btn btn-outline" id="btn-sync" onclick="forceSync()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg> Перевірити
+          </button>
+        </div>
+      </div>
+
+      <div class="stitle">Новини <small id="news-subtitle">Сервер MyServer</small></div>
+      <div class="news-grid" id="news-grid">
+        <div class="nc"><div class="ntag">Завантаження</div><h4>Оновлення новин...</h4><p>Зачекайте, завантажуємо актуальні новини.</p></div>
+        <div class="nc"><div class="ntag">Сервер</div><h4 id="news-ip">IP: ...</h4><p>Версія: 1.21.1 NeoForge. Онлайн 24/7.</p></div>
+      </div>
+    </div>
+
+    <!-- CONSOLE -->
+    <div class="page" id="page-console">
+      <div class="stitle">🖥 Консоль</div>
+      <div id="log-box"><div class="ll dim">— Логи з'являться після запуску гри —</div></div>
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button class="btn btn-outline" onclick="copyLog(event)">Копіювати</button>
+        <button class="btn btn-outline" onclick="clearLog()">Очистити</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="stitle">⚙ Налаштування</div>
+      
+      <div class="sg">
+        <div class="sg-title">Встановлення</div>
+        <div class="sr">
+          <div><label>Папка гри</label><small>Залиш порожнім для стандартної (.minecraft)</small></div>
+          <input class="inp" id="s-install-path" placeholder="Наприклад: E:\Games\Minecraft" style="width:250px;">
+        </div>
+      </div>
+
+      <div class="sg">
+        <div class="sg-title">Пам'ять</div>
+        <div class="sr">
+          <div><label>Мінімум RAM</label><small>Мінімальна виділена пам'ять</small></div>
+          <div class="sl-wrap">
+            <input type="range" id="s-rmin" min="1" max="4" value="1" step="1" oninput="document.getElementById('v-rmin').textContent=this.value+'G'">
+            <span class="sl-val" id="v-rmin">1G</span>
+          </div>
+        </div>
+        <div class="sr">
+          <div><label>Максимум RAM</label><small id="ram-hint">Рекомендовано 2-4G</small></div>
+          <div class="sl-wrap">
+            <input type="range" id="s-rmax" min="2" max="16" value="2" step="1" oninput="document.getElementById('v-rmax').textContent=this.value+'G'">
+            <span class="sl-val" id="v-rmax">2G</span>
+          </div>
+        </div>
+        <div id="ram-warning-bar" style="display:none;margin-top:6px;padding:8px 12px;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.25);border-radius:6px;font-size:12px;color:var(--red);line-height:1.5;"></div>
+      </div>
+      
+      <div class="sg">
+        <div class="sg-title">Java</div>
+        <div class="sr">
+          <div><label>Шлях до Java</label><small>Залиш порожнім для автовизначення</small></div>
+          <input class="inp" id="s-java" placeholder="Авто" style="width:250px;">
+        </div>
+      </div>
+      <button class="btn btn-green" onclick="saveSettings()">💾 Зберегти</button>
+    </div>
+  </main>
+</div>
+
+<!-- LOGIN MODAL -->
+<div id="modal">
+  <div class="modal-box">
+    <h3>Вхід до лаунчера</h3>
+    <p>Введи свій нікнейм. Він буде перевірений на сервері.</p>
+    <input class="inp" id="offline-name" placeholder="Нікнейм" style="width:100%;margin-bottom:8px;" onkeydown="if(event.key==='Enter')authOffline()">
+    <div id="login-status" style="font-size:12px;min-height:18px;margin-bottom:10px;color:var(--muted);"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-green" style="flex:1" id="btn-do-login" onclick="authOffline()">Увійти</button>
+      <button class="btn btn-outline" onclick="hideModal()">Скасувати</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const { ipcRenderer: ipc, clipboard } = require('electron');
+
+let AUTH = null, MODPACK = null, SETTINGS = { ramMin: 1, ramMax: 4, installPath: null, javaPath: null };
+let CFG = {};
+
+document.querySelectorAll('.nav').forEach(n => {
+  n.addEventListener('click', () => {
+    document.querySelectorAll('.nav, .page').forEach(x => x.classList.remove('on'));
+    n.classList.add('on');
+    document.getElementById('page-' + n.dataset.p).classList.add('on');
+  });
+});
+
+(async () => {
+  CFG = await ipc.invoke('get-config');
+  document.getElementById('launcher-title').textContent = CFG.LAUNCHER_NAME;
+  document.getElementById('news-ip').textContent = 'IP: ' + CFG.SERVER_IP;
+
+  SETTINGS = await ipc.invoke('load-settings');
+
+  // Підлаштовуємо слайдер під реальну RAM
+  const ramInfo = await ipc.invoke('get-ram-info');
+  const safeMax = Math.max(2, ramInfo.total - 2);
+  document.getElementById('s-rmax').max = safeMax;
+  document.getElementById('s-rmin').max = Math.max(2, Math.floor(safeMax / 2));
+  document.getElementById('ram-hint').textContent =
+    `Всього ${ramInfo.total}G RAM. Рекомендовано не більше ${Math.min(safeMax, Math.floor(ramInfo.total * 0.6))}G`;
+
+  applySettings();
+
+  // Відновлюємо нік після перезапуску
+  if (SETTINGS.lastUsername) {
+    document.getElementById('offline-name').value = SETTINGS.lastUsername;
+    const res = await ipc.invoke('auth-offline', SETTINGS.lastUsername);
+    if (res.success) {
+      setProfile(res.profile, 'Гравець');
+      AUTH = res.auth;
+    }
+  }
+
+  const cached = await ipc.invoke('get-cached-modpack');
+  if (cached) applyModpack(cached);
+
+  loadNews();
+})();
+
+// ── Новини онлайн (через main process) ───────────────────────
+async function loadNews() {
+  try {
+    const news = await ipc.invoke('get-news');
+    if (!news) return;
+
+    if (news.subtitle) document.getElementById('news-subtitle').textContent = news.subtitle;
+
+    const grid = document.getElementById('news-grid');
+    if (!news.items?.length) return;
+    grid.innerHTML = news.items.map(n => `
+      <div class="nc">
+        <div class="ntag">${n.tag || 'Новини'}</div>
+        <h4>${n.title}</h4>
+        <p>${n.text}</p>
+      </div>
+    `).join('');
+  } catch {}
+}
+
+ipc.on('sync-status', (_, d) => {
+  const icons = { check:'🔍', verify:'🔎', repair:'🔧', update:'🔄', download:'⬇', done:'✅', error:'❌', warn:'⚠' };
+  document.getElementById('sync-icon').textContent = icons[d.phase] || '🔄';
+  document.getElementById('sync-text').textContent = d.text;
+  if (d.progress >= 0) {
+    const p = Math.min(100, Math.max(0, d.progress));
+    document.getElementById('sync-fill').style.width = p + '%';
+    document.getElementById('sync-pct').textContent = p + '%';
+  }
+  if (d.phase === 'done') {
+    setBadge(true);
+    document.getElementById('btn-play').disabled = !AUTH;
+    document.getElementById('btn-sync').disabled = false;
+  }
+  if (d.phase === 'error') {
+    setBadge(false, d.text);
+    document.getElementById('btn-sync').disabled = false;
+  }
+  if (['download', 'update', 'check'].includes(d.phase)) {
+    document.getElementById('btn-sync').disabled = true;
+    document.getElementById('btn-play').disabled = true;
+  }
+});
+
+async function forceSync() {
+  document.getElementById('btn-sync').disabled = true;
+  const res = await ipc.invoke('sync-mods', true);
+  if (res?.modpack) applyModpack(res.modpack);
+}
+
+function applyModpack(mp) {
+  MODPACK = mp;
+  document.getElementById('pack-name').textContent = mp.name || 'MyServer Modpack';
+  document.getElementById('mc-ver').textContent = 'MC ' + (mp.minecraft || '1.21.1');
+  document.getElementById('loader-ver').textContent = (mp.loader || 'NeoForge') + ' ' + (mp.loaderVersion || '');
+  document.getElementById('mod-count').textContent = (mp.mods?.length || 0) + ' модів';
+  document.getElementById('pack-ver').textContent = 'v' + (mp.version || '—');
+}
+
+function setBadge(online, text) {
+  const b = document.getElementById('server-badge');
+  b.className = online ? 'badge badge-g' : 'badge badge-r';
+  b.innerHTML = `<span class="bdot"></span> ${online ? 'Актуально' : text || 'Помилка'}`;
+}
+
+function showModal() {
+  document.getElementById('modal').classList.add('show');
+  document.getElementById('offline-name').value = '';
+  document.getElementById('login-status').textContent = '';
+  document.getElementById('login-status').style.color = 'var(--muted)';
+  setTimeout(() => document.getElementById('offline-name').focus(), 100);
+}
+function hideModal() { document.getElementById('modal').classList.remove('show'); }
+
+async function authOffline() {
+  const name = document.getElementById('offline-name').value.trim();
+  const status = document.getElementById('login-status');
+  const btn = document.getElementById('btn-do-login');
+
+  if (!name || !/^[a-zA-Z0-9_]{3,16}$/.test(name)) {
+    status.style.color = 'var(--red)';
+    status.textContent = '⚠ 3-16 символів: лише a-z, 0-9, _';
+    return;
+  }
+
+  btn.disabled = true;
+  status.style.color = 'var(--muted)';
+  status.textContent = '🔍 Перевірка на сервері...';
+
+  // Перевіряємо нікнейм на сервері якщо є CHECK_URL
+  if (CFG.CHECK_URL) {
+    try {
+      const r = await fetch(CFG.CHECK_URL + '?name=' + encodeURIComponent(name));
+      const data = await r.json();
+      if (!data.allowed) {
+        status.style.color = 'var(--red)';
+        status.textContent = '❌ ' + (data.reason || 'Нікнейм не знайдено на сервері');
+        btn.disabled = false;
+        return;
+      }
+      status.style.color = 'var(--green)';
+      status.textContent = '✅ ' + (data.message || 'Перевірено!');
+    } catch {
+      status.style.color = 'var(--yellow)';
+      status.textContent = '⚠ Сервер недоступний — вхід без перевірки';
+    }
+  } else {
+    status.textContent = '';
+  }
+
+  const res = await ipc.invoke('auth-offline', name);
+  if (res.success) {
+    setProfile(res.profile, 'Гравець');
+    AUTH = res.auth;
+    // Зберігаємо нік
+    SETTINGS.lastUsername = name;
+    await ipc.invoke('save-settings', SETTINGS);
+  }
+  btn.disabled = false;
+  hideModal();
+}
+
+function setProfile(p, type) {
+  document.getElementById('pname').textContent = p.name;
+  document.getElementById('ptype').textContent = type + ' акаунт';
+
+  const img = document.getElementById('avatar');
+  img.style.display = 'block';
+  // minotar підтримує і UUID і нікнейми, і доступний з Electron
+  img.src = `https://minotar.net/helm/${p.name}/42`;
+  img.onerror = () => {
+    // Якщо і minotar недоступний — показуємо першу літеру
+    img.style.display = 'none';
+    const av = document.getElementById('avatar-letter');
+    av.textContent = p.name[0].toUpperCase();
+    av.style.display = 'flex';
+  };
+
+  document.getElementById('btn-play').disabled = false;
+}
+
+async function play() {
+  if (!AUTH) return alert('Авторизуйся!');
+  const btn = document.getElementById('btn-play');
+  btn.disabled = true; btn.innerHTML = '⏳ Запуск...';
+
+  document.querySelectorAll('.nav, .page').forEach(x => x.classList.remove('on'));
+  document.querySelector('[data-p="console"]').classList.add('on');
+  document.getElementById('page-console').classList.add('on');
+
+  addLog('🚀 Запуск гри...');
+  const res = await ipc.invoke('launch-game', { auth: AUTH, modpack: MODPACK, settings: SETTINGS });
+  
+  if (!res.success) {
+    addLog('❌ ' + res.error, 'err');
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Грати';
+  }
+}
+
+ipc.on('game-log', (_, m) => addLog(m));
+ipc.on('game-closed', (_, c) => {
+  addLog(`🔴 Гра закрита (код ${c})`, c !== 0 ? 'err' : 'dim');
+  const btn = document.getElementById('btn-play');
+  btn.disabled = false; btn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Грати';
+  document.querySelectorAll('.nav, .page').forEach(x => x.classList.remove('on'));
+  document.querySelector('[data-p="home"]').classList.add('on');
+  document.getElementById('page-home').classList.add('on');
+
+  // Якщо вийшло з помилкою — діагностика
+  if (c !== 0) {
+    setTimeout(async () => {
+      const d = await ipc.invoke('diagnose-java', SETTINGS.javaPath || null);
+      addLog(`🔍 Діагностика Java: ${d.exe}`, 'dim');
+      if (d.error) {
+        addLog(`❌ Java не відповідає: ${d.error}`, 'err');
+        addLog(`💡 Спробуй: Налаштування → очисти поле Java і перезапусти`, 'warn');
+      } else {
+        addLog(`☕ ${d.version.split('\n')[0]}`, 'dim');
+        addLog(`💡 Java працює. Перевір: достатньо RAM? Є hs_err_pid*.log в папці гри?`, 'warn');
+      }
+    }, 500);
+  }
+});
+
+function addLog(msg, cls = '') {
+  const box = document.getElementById('log-box');
+  const line = document.createElement('div');
+  line.className = 'll ' + cls;
+  line.textContent = `[${new Date().toLocaleTimeString('uk-UA')}] ${msg}`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+function clearLog() { document.getElementById('log-box').innerHTML = ''; }
+
+function copyLog(event) {
+  const logBox = document.getElementById('log-box');
+  const textToCopy = logBox.innerText; // Беремо весь текст без HTML-тегів
+  
+  clipboard.writeText(textToCopy); // Використовуємо буфер обміну Electron
+  
+  // Візуальний фідбек на кнопці
+  const btn = event.target;
+  const originalText = btn.textContent;
+  btn.textContent = '✅ Скопійовано!';
+  setTimeout(() => btn.textContent = originalText, 1500);
+}
+
+function applySettings() {
+  document.getElementById('s-rmin').value = SETTINGS.ramMin || 1;
+  document.getElementById('v-rmin').textContent = (SETTINGS.ramMin || 1) + 'G';
+  document.getElementById('s-rmax').value = SETTINGS.ramMax || 4;
+  document.getElementById('v-rmax').textContent = (SETTINGS.ramMax || 4) + 'G';
+  if (SETTINGS.javaPath) document.getElementById('s-java').value = SETTINGS.javaPath;
+  if (SETTINGS.installPath) document.getElementById('s-install-path').value = SETTINGS.installPath;
+}
+
+async function saveSettings() {
+  SETTINGS = {
+    ramMin: parseInt(document.getElementById('s-rmin').value),
+    ramMax: parseInt(document.getElementById('s-rmax').value),
+    javaPath: document.getElementById('s-java').value || null,
+    installPath: document.getElementById('s-install-path').value || null
+  };
+  await ipc.invoke('save-settings', SETTINGS);
+  forceSync(); 
+  
+  const btn = event.target;
+  btn.textContent = '✅ Збережено!';
+  setTimeout(() => btn.textContent = '💾 Зберегти', 1500);
+}
+
+
+// ── Автооновлення лаунчера ────────────────────────────────────
+ipc.on('launcher-update-available', (_, update) => {
+  document.getElementById('update-text').textContent =
+    `Доступна нова версія ELauncher: v${update.current} → v${update.version}`;
+  document.getElementById('btn-do-update').onclick = () => startUpdateDownload();
+  document.getElementById('update-banner').style.display = 'flex';
+});
+
+ipc.on('launcher-download-progress', (_, { percent, speed, total }) => {
+  document.getElementById('update-progress-wrap').style.display = 'block';
+  document.getElementById('update-progress-bar').style.width = percent + '%';
+  const mb = (total / 1024 / 1024).toFixed(1);
+  const spd = (speed / 1024 / 1024).toFixed(1);
+  document.getElementById('update-progress-label').textContent =
+    `${percent}% з ${mb} МБ • ${spd} МБ/с`;
+});
+
+ipc.on('launcher-update-ready', () => {
+  document.getElementById('update-text').textContent = '✅ Оновлення завантажено і готове до встановлення';
+  document.getElementById('btn-do-update').style.display = 'none';
+  document.getElementById('btn-install-update').style.display = 'block';
+  document.getElementById('update-progress-wrap').style.display = 'none';
+});
+
+ipc.on('launcher-update-error', (_, msg) => {
+  document.getElementById('update-text').textContent = `⚠ Помилка оновлення: ${msg}`;
+  document.getElementById('update-progress-wrap').style.display = 'none';
+  document.getElementById('btn-do-update').textContent = '⬇ Спробувати ще';
+  document.getElementById('btn-do-update').disabled = false;
+});
+
+async function startUpdateDownload() {
+  document.getElementById('btn-do-update').disabled = true;
+  document.getElementById('btn-do-update').textContent = '⏳ Завантаження...';
+  document.getElementById('update-text').textContent = 'Завантаження оновлення...';
+  await ipc.invoke('download-launcher-update');
+}
+
+async function installUpdate() {
+  await ipc.invoke('install-launcher-update');
+}
+
+
+ipc.on('ram-warning', (_, { requested, safe, total, free }) => {
+  const bar = document.getElementById('ram-warning-bar');
+  bar.style.display = 'block';
+  bar.textContent = `⚠ Запитано ${requested}G, але вільно лише ~${free}G з ${total}G. Гра запущена з ${safe}G щоб уникнути краша.`;
+  // Автоматично оновлюємо слайдер
+  document.getElementById('s-rmax').value = safe;
+  document.getElementById('v-rmax').textContent = safe + 'G';
+  SETTINGS.ramMax = safe;
+  ipc.invoke('save-settings', SETTINGS);
+});
+
+function showJavaModal() {
+  document.getElementById('java-log').innerHTML = '';
+  document.getElementById('java-progress-wrap').style.display = 'none';
+  document.getElementById('java-actions').style.display = 'flex';
+  document.getElementById('btn-install-java').disabled = false;
+  document.getElementById('btn-cancel-java').disabled = false;
+  document.getElementById('java-modal').style.display = 'flex';
+  const btn = document.getElementById('btn-play');
+  btn.disabled = false;
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Грати';
+}
+
+ipc.on('java-not-found', () => {
+  document.querySelector('#java-modal h3').textContent = '☕ Java не знайдена';
+  document.querySelector('#java-modal p').innerHTML =
+    'Для запуску Minecraft потрібна Java 21.<br>Лаунчер встановить її автоматично (~55 МБ).';
+  showJavaModal();
+});
+
+ipc.on('java-wrong-version', (_, { found, required }) => {
+  document.querySelector('#java-modal h3').textContent = `☕ Java ${found} — занадто стара`;
+  document.querySelector('#java-modal p').innerHTML =
+    `Знайдено Java <b>${found}</b>, але NeoForge 1.21 потребує Java <b>${required}+</b>.<br>
+     Лаунчер встановить правильну версію автоматично (~55 МБ).`;
+  showJavaModal();
+});
+
+ipc.on('java-install-log', (_, msg) => {
+  const log = document.getElementById('java-log');
+  const line = document.createElement('div');
+  line.textContent = msg;
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+});
+
+ipc.on('java-install-progress', (_, { text, progress }) => {
+  document.getElementById('java-progress-wrap').style.display = 'block';
+  document.getElementById('java-progress-text').textContent = text;
+  document.getElementById('java-progress-bar').style.width = Math.min(100, progress) + '%';
+  document.getElementById('java-progress-pct').textContent = Math.min(100, progress) + '%';
+});
+
+async function doInstallJava() {
+  document.getElementById('btn-install-java').disabled = true;
+  document.getElementById('btn-cancel-java').disabled = true;
+  document.getElementById('java-progress-wrap').style.display = 'block';
+  document.getElementById('java-log').innerHTML = '';
+
+  const res = await ipc.invoke('install-java');
+  if (res.success) {
+    // Оновлюємо SETTINGS з новим шляхом
+    SETTINGS.javaPath = res.path;
+    await ipc.invoke('save-settings', SETTINGS);
+    document.getElementById('s-java').value = res.path;
+
+    document.getElementById('java-progress-text').textContent = '✅ Java встановлена! Запускаємо гру...';
+    document.getElementById('java-progress-bar').style.width = '100%';
+    document.getElementById('java-progress-pct').textContent = '100%';
+    document.getElementById('java-actions').style.display = 'none';
+
+    setTimeout(() => {
+      hideJavaModal();
+      document.getElementById('btn-play')?.click();
+    }, 1200);
+  } else {
+    document.getElementById('btn-install-java').disabled = false;
+    document.getElementById('btn-cancel-java').disabled = false;
+  }
+}
+
+function hideJavaModal() {
+  document.getElementById('java-modal').style.display = 'none';
+}
+
+
+let installParams = {};
+
+ipc.on('install-needed', (_, { needsMC, needsNF, mc, nfVer }) => {
+  installParams = { mc, nfVer };
+  const parts = [];
+  if (needsMC) parts.push(`Minecraft ${mc}`);
+  if (needsNF) parts.push(`NeoForge ${nfVer}`);
+  document.getElementById('install-modal-desc').textContent =
+    `Для запуску потрібно встановити: ${parts.join(' та ')}. Це займе кілька хвилин.`;
+  document.getElementById('install-progress-wrap').style.display = 'none';
+  document.getElementById('install-actions').style.display = 'flex';
+  document.getElementById('install-modal').style.display = 'flex';
+});
+
+ipc.on('install-progress', (_, { phase, text, progress }) => {
+  const wrap = document.getElementById('install-progress-wrap');
+  wrap.style.display = 'block';
+
+  if (phase === 'log') {
+    const log = document.getElementById('install-log');
+    const line = document.createElement('div');
+    line.textContent = text;
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+    return;
+  }
+
+  document.getElementById('install-progress-text').textContent = text;
+  if (progress >= 0) {
+    document.getElementById('install-progress-bar').style.width = progress + '%';
+    document.getElementById('install-progress-pct').textContent = progress + '%';
+  }
+
+  if (phase === 'done') {
+    document.getElementById('install-actions').style.display = 'none';
+    setTimeout(() => {
+      hideInstallModal();
+      // Пробуємо запустити гру знову після встановлення
+      document.getElementById('btn-play')?.click();
+    }, 1500);
+  }
+  if (phase === 'error') {
+    document.getElementById('btn-start-install').disabled = false;
+    document.getElementById('btn-cancel-install').textContent = 'Закрити';
+  }
+});
+
+async function startInstall() {
+  document.getElementById('btn-start-install').disabled = true;
+  document.getElementById('btn-cancel-install').disabled = true;
+  document.getElementById('install-log').innerHTML = '';
+  await ipc.invoke('install-minecraft', {
+    mcVersion: installParams.mc,
+    nfVersion: installParams.nfVer,
+    settings:  SETTINGS,
+  });
+  document.getElementById('btn-cancel-install').disabled = false;
+}
+
+function hideInstallModal() {
+  document.getElementById('install-modal').style.display = 'none';
+}
+
+</script>
+
+<!-- БАНЕР ОНОВЛЕННЯ ЛАУНЧЕРА -->
+<div id="update-banner" style="display:none;position:fixed;top:32px;left:0;right:0;z-index:999;background:linear-gradient(90deg,#0d1f0f,#0a1a0c);border-bottom:1px solid #2a4a2a;padding:10px 20px;align-items:center;gap:14px;flex-wrap:wrap;">
+  <span style="font-size:16px;">🚀</span>
+  <div style="flex:1;min-width:200px;">
+    <div id="update-text" style="color:#cce8cc;font-size:13px;font-weight:500;"></div>
+    <!-- Прогрес-бар (прихований до початку завантаження) -->
+    <div id="update-progress-wrap" style="display:none;margin-top:6px;">
+      <div style="background:#1a3a1a;border-radius:4px;height:5px;overflow:hidden;">
+        <div id="update-progress-bar" style="height:100%;width:0%;background:#3ddc84;transition:width .2s;border-radius:4px;"></div>
+      </div>
+      <div id="update-progress-label" style="font-size:11px;color:#5a8a5a;margin-top:3px;"></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <button class="btn btn-green"  style="font-size:12px;padding:5px 16px;" id="btn-do-update">⬇ Завантажити</button>
+    <button class="btn btn-outline" style="font-size:12px;padding:5px 16px;display:none;" id="btn-install-update" onclick="installUpdate()">🔄 Встановити і перезапустити</button>
+    <button class="btn btn-outline" style="font-size:12px;padding:5px 10px;" onclick="document.getElementById('update-banner').style.display='none'">✕</button>
+  </div>
+</div>
+
+<!-- МОДАЛ АВТО-УСТАНОВКИ JAVA -->
+<div id="java-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:1001;align-items:center;justify-content:center;">
+  <div style="background:#0f1a10;border:1px solid #2a3d2a;border-radius:14px;padding:28px 32px;width:480px;max-width:90vw;">
+    <h3 style="margin:0 0 8px;font-size:18px;color:#eee;font-family:'Rajdhani',sans-serif;">☕ Java не знайдена</h3>
+    <p style="color:#8a9e8a;font-size:13px;margin:0 0 20px;line-height:1.6;">
+      Для запуску Minecraft потрібна Java 21.<br>
+      Лаунчер може автоматично завантажити і встановити Java Temurin 21 (~55 МБ).
+    </p>
+
+    <div id="java-progress-wrap" style="display:none;margin-bottom:16px;">
+      <div id="java-progress-text" style="font-size:12px;color:#8a9e8a;margin-bottom:6px;">Підготовка...</div>
+      <div style="background:#1a2e1a;border-radius:6px;height:8px;overflow:hidden;">
+        <div id="java-progress-bar" style="height:100%;width:0%;background:#3ddc84;transition:width .3s;border-radius:6px;"></div>
+      </div>
+      <div id="java-progress-pct" style="font-size:11px;color:#5a7a5a;margin-top:4px;text-align:right;">0%</div>
+      <div id="java-log" style="margin-top:8px;max-height:100px;overflow-y:auto;font-size:11px;color:#5a9a5a;font-family:monospace;line-height:1.5;"></div>
+    </div>
+
+    <div id="java-actions" style="display:flex;gap:8px;">
+      <button class="btn btn-green" style="flex:1" id="btn-install-java" onclick="doInstallJava()">⬇ Встановити Java автоматично</button>
+      <button class="btn btn-outline" id="btn-cancel-java" onclick="hideJavaModal()">Скасувати</button>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛ ВСТАНОВЛЕННЯ MINECRAFT -->
+<div id="install-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;align-items:center;justify-content:center;">
+  <div style="background:#0f1a10;border:1px solid #2a3d2a;border-radius:14px;padding:28px 32px;width:480px;max-width:90vw;">
+    <h3 style="margin:0 0 8px;font-size:16px;color:#eee;">⚙ Встановлення Minecraft</h3>
+    <p id="install-modal-desc" style="color:#8a9e8a;font-size:13px;margin:0 0 20px;"></p>
+
+    <div id="install-progress-wrap" style="display:none;">
+      <div id="install-progress-text" style="font-size:12px;color:#8a9e8a;margin-bottom:6px;">Підготовка...</div>
+      <div style="background:#1a2e1a;border-radius:6px;height:8px;overflow:hidden;">
+        <div id="install-progress-bar" style="height:100%;width:0%;background:#3ddc84;transition:width .3s;border-radius:6px;"></div>
+      </div>
+      <div id="install-progress-pct" style="font-size:11px;color:#5a7a5a;margin-top:4px;text-align:right;">0%</div>
+      <div id="install-log" style="margin-top:10px;max-height:120px;overflow-y:auto;font-size:11px;color:#5a9a5a;font-family:monospace;"></div>
+    </div>
+
+    <div id="install-actions" style="display:flex;gap:8px;margin-top:16px;">
+      <button class="btn btn-green" style="flex:1" id="btn-start-install" onclick="startInstall()">Встановити</button>
+      <button class="btn btn-outline" id="btn-cancel-install" onclick="hideInstallModal()">Скасувати</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
